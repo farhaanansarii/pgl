@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PGL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Dancing+Script:wght@500&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; overflow-x: hidden; }
+
+  /* Har section = poori screen (100vw x 100vh) */
+  .slide { position: relative; width: 100%; height: 100vh; height: 100dvh; display: block; }
+  .clip  { position: absolute; inset: 0; overflow: hidden; }
+
+  /* Stage = background image jaisa hi 16:9 size (cover), taaki frames hamesha sahi jagah rahein */
+  .stage { --W: max(100vw, 177.7778vh);
+            position: absolute; left: 50%; top: 50%;
+            width: var(--W); aspect-ratio: 2720 / 1530;
+            transform: translate(-50%, -50%); }
+  .bg { display: block; width: 100%; height: 100%; }
+
+  /* Frame ke andar ki photo */
+  .ph { position: absolute; inset: 0; }
+  .ph > img { position: absolute; object-fit: cover; display: block; }
+
+  /* Film strip (scrolling photos) */
+  .reel { position: absolute; }
+  .reel img { display: block; width: 100%; height: var(--cell); object-fit: cover; }
+  @keyframes reel2{0.00%,13.00%{transform:rotate(4.86deg) translateY(calc(var(--W)*0.00000))}16.67%,29.67%{transform:rotate(4.86deg) translateY(calc(var(--W)*-0.13844))}33.33%,46.33%{transform:rotate(4.86deg) translateY(calc(var(--W)*-0.27688))}50.00%,63.00%{transform:rotate(4.86deg) translateY(calc(var(--W)*-0.41532))}66.67%,79.67%{transform:rotate(4.86deg) translateY(calc(var(--W)*-0.55376))}83.33%,96.33%{transform:rotate(4.86deg) translateY(calc(var(--W)*-0.69220))}100%{transform:rotate(4.86deg) translateY(calc(var(--W)*-0.83064))}}
+  .r2{transform:rotate(4.86deg);animation:reel2 16s ease-in-out infinite}
+  @keyframes reel5{0.00%,13.00%{transform:rotate(7.73deg) translateY(calc(var(--W)*0.00000))}16.67%,29.67%{transform:rotate(7.73deg) translateY(calc(var(--W)*-0.19286))}33.33%,46.33%{transform:rotate(7.73deg) translateY(calc(var(--W)*-0.38572))}50.00%,63.00%{transform:rotate(7.73deg) translateY(calc(var(--W)*-0.57859))}66.67%,79.67%{transform:rotate(7.73deg) translateY(calc(var(--W)*-0.77145))}83.33%,96.33%{transform:rotate(7.73deg) translateY(calc(var(--W)*-0.96431))}100%{transform:rotate(7.73deg) translateY(calc(var(--W)*-1.15717))}}
+  .r5{transform:rotate(7.73deg);animation:reel5 16s ease-in-out infinite}
+  @media (prefers-reduced-motion: reduce) { .reel { animation: none; } }
+
+
+  /* ---------- Text (stage ke saath scale hota hai) ---------- */
+  .txt { --u: calc(var(--W) / 100); position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; }
+  .txt h2 { font-family: 'Great Vibes', 'Segoe Script', cursive; font-weight: 400; font-size: calc(var(--u) * 5.2); line-height: 1.1; margin-bottom: .45em; }
+  /* Section 2: A Letter to You (khali left side) */
+  .letter { left: 9%; width: 47%; color: #5a2d2d;
+            font-family: 'Dancing Script', 'Segoe Script', cursive; font-weight: 500;
+            font-size: calc(var(--u) * 2.5); line-height: 1.5; }
+  .letter p { margin-bottom: .8em; }
+  /* Section 4: Thank You for (right side, lal background par) */
+  .thanks { left: 55%; width: 41%; color: #f3e7d3;
+            font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500;
+            font-size: calc(var(--u) * 1.75); line-height: 1.3; }
+  .thanks ul { padding-left: 1.2em; }
+  .thanks li { margin-bottom: .45em; }
+
+  /* Section 5: 10 Reasons Why I Love You (right side) */
+  .reasons { left: 55%; width: 38%; color: #5a2d2d; }
+  .reasons h2 { text-align: center; }
+  .reasons ol { padding-left: 1.4em; list-style: disc; }
+  .reasons li { margin-bottom: .35em; }
+
+  /* ---------- MOBILE / TABLET (portrait) ----------
+     Poori design dikhe isliye image ko cover ki jagah poori width me dikhate hain
+     (height = width x 9/16). Frames aur photos tab bhi bilkul sahi jagah rehte hain. */
+  @media (max-aspect-ratio: 3/2) {
+    .slide { height: auto; aspect-ratio: 2720 / 1530; }
+    .stage { --W: 100vw; left: 0; top: 0; width: 100%; transform: none; }
+    .letter { font-size: calc(var(--u) * 2.7); }
+    .thanks { font-size: calc(var(--u) * 2.1); line-height: 1.2; }
+    .thanks li { margin-bottom: .3em; }
+  }
+
+  /* Do section ke beech ki border */
+  .seam { position: absolute; left: 0; bottom: 0; width: 100%; height: auto;
+           transform: translateY(50%); z-index: 5; display: block; pointer-events: none; }
+
+/* ================= ANIMATION LAYER ================= */
+html{scroll-behavior:smooth}
+html.locked,html.locked body{overflow:hidden;height:100%}
+#bar{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#ff8fab,#e9c98b,#ff5c8a);z-index:60;pointer-events:none}
+
+/* ---------- Opening intro ---------- */
+#intro{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;color:#f6e3c0}
+#intro .half{position:absolute;top:0;bottom:0;width:50.3%;background:radial-gradient(110% 90% at 50% 42%,#5e1527 0%,#2c0911 65%,#14040a 100%);background-size:200% 100%;transition:transform 1.8s cubic-bezier(.77,0,.18,1);z-index:1}
+#intro .l{left:0;background-position:left center;border-right:1px solid rgba(233,201,139,.4)}
+#intro .r{right:0;background-position:right center}
+#intro.open .l{transform:translateX(-101%)}
+#intro.open .r{transform:translateX(101%)}
+#intro .core{position:relative;z-index:3;text-align:center;padding:0 6vw;transition:opacity .9s ease,transform 1.4s ease}
+#intro.open .core{opacity:0;transform:scale(1.3)}
+#intro .sp{position:absolute;z-index:2;border-radius:50%;background:#f6dcae;opacity:0;animation:twinkle var(--t) ease-in-out infinite var(--dl)}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.9;transform:scale(1)}}
+.iheart{width:min(34vw,140px);margin:0 auto 1.2rem;display:block;overflow:visible;animation:beat 1.4s ease-in-out infinite 3.2s}
+.iheart path{fill:rgba(255,92,138,0);stroke:#e9c98b;stroke-width:2.2;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.3s ease forwards .3s,fillh 1s ease forwards 2.3s}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fillh{to{fill:rgba(255,80,130,.92)}}
+@keyframes beat{0%,100%{transform:scale(1)}14%{transform:scale(1.13)}28%{transform:scale(1)}42%{transform:scale(1.08)}70%{transform:scale(1)}}
+.ititle{font-family:'Great Vibes','Segoe Script',cursive;font-weight:400;font-size:clamp(2.7rem,10vw,5.6rem);line-height:1.15;color:#f9e2b8;text-shadow:0 0 24px rgba(233,201,139,.45)}
+.ititle .hw{display:inline-block;white-space:nowrap}
+.ititle .c{display:inline-block;opacity:0;transform:translateY(.6em) scale(.7) rotate(-8deg);animation:cin .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(1.7s + var(--i)*.07s)}
+@keyframes cin{to{opacity:1;transform:none}}
+.isub{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(1.05rem,3.6vw,1.6rem);letter-spacing:.06em;margin-top:.6rem;opacity:0;animation:fade 1.2s ease forwards 3.2s}
+@keyframes fade{to{opacity:.9}}
+#go{margin-top:2rem;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.3rem;font-weight:500;color:#2c0911;background:linear-gradient(135deg,#f9e2b8,#e9c98b);border:0;border-radius:999px;padding:.75em 2.2em;cursor:pointer;opacity:0;transform:translateY(12px);animation:btnin .9s ease forwards 3.8s,ring 2s ease-out infinite 4.7s}
+@keyframes btnin{to{opacity:1;transform:none}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(249,226,184,.55)}100%{box-shadow:0 0 0 22px rgba(249,226,184,0)}}
+#go:focus-visible{outline:3px solid #fff;outline-offset:4px}
+
+/* ---------- Floating hearts ---------- */
+.fh{position:fixed;bottom:-8vh;z-index:6;pointer-events:none;opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.6}85%{opacity:.35}100%{transform:translate(var(--sx),-118vh) rotate(var(--r));opacity:0}}
+
+/* ---------- Scroll hint ---------- */
+.hint{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:7;color:#fff;font-family:'Dancing Script',cursive;font-size:clamp(1rem,2.4vw,1.6rem);text-shadow:0 2px 10px rgba(0,0,0,.55);text-align:center;pointer-events:none;transition:opacity .5s;animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,10px)}}
+body.scrolled .hint{opacity:0;animation:none}
+
+/* ---------- Slide reveal: background + frames ---------- */
+.clip{content-visibility:auto;contain-intrinsic-size:auto 100vh}
+#intro .half,#intro .core{will-change:transform}
+.ph{opacity:0;transition:opacity 1.1s ease calc(var(--pd,0)*1ms)}
+.slide.in .ph{opacity:1}
+@keyframes reveal{from{scale:1.35}to{scale:1}}
+@keyframes kb{from{scale:1}to{scale:1.07}}
+
+/* ---------- Text animation ---------- */
+.txt h2 .hw{display:inline-block;white-space:nowrap}
+.txt h2 .c{display:inline-block;opacity:0;transform:translateY(.7em) scale(.6) rotate(-10deg);transition:opacity .8s ease,transform .9s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d)}
+.slide.in .txt h2 .c{opacity:1;transform:none}
+.slide.in .txt h2{text-shadow:0 0 .35em var(--g,rgba(255,200,160,.5))}
+.letter h2{--g:rgba(255,120,150,.55)} .thanks h2{--g:rgba(255,215,160,.6)}
+@keyframes glow{from{text-shadow:0 0 0 transparent}to{text-shadow:0 0 .45em var(--g,rgba(255,200,160,.5))}}
+.txt .w{display:inline-block;opacity:0;transform:translateY(.8em);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d)}
+.slide.in .txt .w{opacity:1;transform:none}
+.reasons p{font-style:italic}
+
+/* ---------- Music button ---------- */
+#snd{position:fixed;right:14px;bottom:14px;z-index:70;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;font-size:20px;line-height:1;background:rgba(90,20,40,.78);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;pointer-events:none;transform:scale(.6);transition:opacity .6s ease,transform .6s cubic-bezier(.2,1.4,.4,1)}
+#snd.show{opacity:1;pointer-events:auto;transform:none}
+#snd:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* ---------- I Love You (last slide) ---------- */
+.ily{--u:calc(var(--W)/100);position:absolute;inset:0;z-index:3;pointer-events:none;font-family:'Great Vibes','Segoe Script',cursive;color:#7a3340;text-shadow:0 0 .3em rgba(255,255,255,.55)}
+.ily span{position:absolute;white-space:nowrap;line-height:1;clip-path:inset(-30% 115% -30% -15%);transition:clip-path 1.5s cubic-bezier(.4,.1,.2,1)}
+.ily .i1{left:10%;top:17%;font-size:calc(var(--u)*9);transition-delay:.7s}
+.ily .i2{left:75%;top:36%;font-size:calc(var(--u)*7.5);transition-delay:2s}
+.ily .i3{left:9%;top:60%;font-size:calc(var(--u)*9);transition-delay:3.3s}
+.slide.in .ily span{clip-path:inset(-30% -15% -30% -15%)}
+.ily .kiss{left:78%;top:76%;font-size:calc(var(--u)*5);clip-path:none;opacity:0;transform:scale(.2) rotate(-25deg);transition:opacity .6s ease 4.8s,transform .8s cubic-bezier(.2,1.4,.4,1) 4.8s}
+.slide.in .ily .kiss{opacity:1;transform:rotate(-12deg)}
+@media (prefers-reduced-motion: reduce){
+  .ily span{clip-path:none;transition:none}.ily .kiss{opacity:1;transform:none}
+}
+@media (prefers-reduced-motion: reduce){
+  #intro{display:none}
+  .fh,.hint{display:none}
+  .bg{filter:none;transform:none;transition:none}
+  .ph{opacity:1;transition:none}
+  .ph>img{scale:1}
+  .slide.in .ph>img,.slide.in .txt h2{animation:none}
+  .txt h2 .c,.txt .w{opacity:1;transform:none;filter:none;transition:none}
+}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="intro" role="dialog" aria-label="Anniversary surprise">
+  <div class="half l"></div><div class="half r"></div>
+  <div class="core">
+    <svg class="iheart" viewBox="0 0 100 90" aria-hidden="true"><path pathLength="1" d="M50 85 C10 55 0 30 15 15 C28 3 45 10 50 25 C55 10 72 3 85 15 C100 30 90 55 50 85 Z"/></svg>
+    <h1 class="ititle">PGL</h1>
+    <p class="isub">tumhare liye ek chhota sa surprise</p>
+    <button id="go" type="button">Open karo ♥</button>
+  </div>
+</div>
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <clipPath id="c1-1" clipPathUnits="objectBoundingBox"><polygon points="0.3110,0.1686 0.3051,0.1739 0.3022,0.1804 0.2963,0.1843 0.2897,0.1941 0.2835,0.2092 0.2754,0.2203 0.2618,0.2582 0.2596,0.2752 0.2570,0.2804 0.2570,0.2863 0.2522,0.3059 0.2504,0.3314 0.2489,0.3359 0.2471,0.3922 0.2493,0.4255 0.2625,0.4876 0.2651,0.4922 0.2743,0.5229 0.2974,0.5771 0.3015,0.5824 0.3055,0.5941 0.3346,0.6444 0.3923,0.7340 0.4228,0.7752 0.4732,0.8366 0.4831,0.8471 0.4912,0.8471 0.5199,0.8150 0.5673,0.7542 0.6129,0.6863 0.6386,0.6438 0.6386,0.3712 0.6404,0.3706 0.6408,0.3739 0.6893,0.3739 0.6893,0.2078 0.6820,0.1941 0.6669,0.1765 0.6562,0.1673 0.6364,0.1549 0.6136,0.1484 0.6051,0.1484 0.6029,0.1510 0.5919,0.1516 0.5893,0.1549 0.5794,0.1569 0.5581,0.1725 0.5555,0.1725 0.5522,0.1784 0.5493,0.1791 0.5397,0.1889 0.5272,0.2052 0.5217,0.2176 0.5092,0.2373 0.4915,0.2869 0.4882,0.2915 0.4846,0.2922 0.4695,0.2490 0.4599,0.2320 0.4581,0.2255 0.4460,0.2052 0.4386,0.1974 0.4349,0.1902 0.4265,0.1837 0.4235,0.1778 0.4173,0.1719 0.4088,0.1680 0.4011,0.1595 0.3908,0.1575 0.3893,0.1549 0.3831,0.1549 0.3805,0.1516 0.3706,0.1523 0.3632,0.1484 0.3555,0.1484 0.3529,0.1510 0.3379,0.1516 0.3364,0.1542"/></clipPath>
+  <clipPath id="c1-2" clipPathUnits="objectBoundingBox"><polygon points="0.6445,0.3784 0.6445,0.6163 0.6408,0.6176 0.6419,0.6582 0.6445,0.6582 0.6449,0.6627 0.6496,0.6647 0.6772,0.6647 0.6779,0.6621 0.6993,0.6647 0.6993,0.6549 0.7011,0.6542 0.7015,0.6647 0.7099,0.6647 0.7103,0.6627 0.7121,0.6627 0.7125,0.6647 0.7419,0.6647 0.7419,0.6490 0.7438,0.6484 0.7441,0.6608 0.7522,0.6608 0.7526,0.6647 0.7673,0.6647 0.7673,0.6510 0.7614,0.6477 0.7618,0.6444 0.7651,0.6444 0.7654,0.6418 0.7673,0.6418 0.7673,0.6163 0.7640,0.6157 0.7640,0.3791"/></clipPath>
+  <clipPath id="c1-3" clipPathUnits="objectBoundingBox"><polygon points="0.6952,0.1464 0.6952,0.3739 0.7673,0.3739 0.7673,0.3706 0.7691,0.3699 0.7702,0.3817 0.7702,0.4320 0.7919,0.4320 0.7923,0.4216 0.7941,0.4222 0.7941,0.4320 0.8165,0.4320 0.8158,0.4033 0.8180,0.4013 0.8180,0.3843 0.8147,0.3837 0.8147,0.1464"/></clipPath>
+  <clipPath id="c2-strip" clipPathUnits="objectBoundingBox"><polygon points="0.7890,0.0196 0.7879,0.0222 0.7857,0.0660 0.7860,0.0922 0.7842,0.1013 0.7816,0.1536 0.7824,0.1784 0.7805,0.1791 0.7790,0.2255 0.7805,0.2261 0.7805,0.2340 0.7831,0.2340 0.7835,0.2359 0.7945,0.2353 0.7952,0.2373 0.8092,0.2399 0.8221,0.2386 0.8228,0.2418 0.8518,0.2438 0.8544,0.2464 0.8724,0.2471 0.8735,0.2497 0.8890,0.2484 0.8901,0.2425 0.8915,0.2412 0.8930,0.2183 0.8930,0.2013 0.8941,0.1980 0.8934,0.1699 0.8956,0.1673 0.8963,0.1157 0.8982,0.1065 0.9000,0.0765 0.8989,0.0542 0.9007,0.0536 0.9011,0.0373 0.8960,0.0373 0.8956,0.0346 0.8669,0.0327 0.8665,0.0307 0.8551,0.0294 0.8533,0.0314 0.8529,0.0281 0.8283,0.0268 0.8199,0.0229"/><polygon points="0.7779,0.2660 0.7754,0.2804 0.7688,0.4196 0.7691,0.4477 0.7680,0.4503 0.7680,0.4614 0.7699,0.4621 0.7699,0.4725 0.7732,0.4732 0.7732,0.4797 0.7860,0.4797 0.7864,0.4817 0.7915,0.4817 0.7937,0.4843 0.8077,0.4830 0.8125,0.4869 0.8287,0.4869 0.8434,0.4895 0.8441,0.4915 0.8783,0.4941 0.8809,0.4725 0.8853,0.3817 0.8849,0.3601 0.8868,0.3510 0.8875,0.3085 0.8893,0.2980 0.8893,0.2824 0.8779,0.2797 0.8699,0.2810 0.8695,0.2784 0.8610,0.2784 0.8577,0.2758 0.8386,0.2765 0.8382,0.2725 0.8195,0.2712 0.7960,0.2660"/><polygon points="0.7669,0.5105 0.7654,0.5242 0.7636,0.5261 0.7621,0.5843 0.7610,0.5869 0.7592,0.6183 0.7588,0.6588 0.7562,0.6797 0.7551,0.7255 0.7746,0.7261 0.7868,0.7301 0.8103,0.7327 0.8103,0.7229 0.8121,0.7222 0.8125,0.7327 0.8147,0.7346 0.8588,0.7379 0.8592,0.7314 0.8643,0.7314 0.8643,0.7275 0.8676,0.7235 0.8706,0.6895 0.8706,0.6791 0.8695,0.6758 0.8706,0.6752 0.8706,0.6673 0.8717,0.6647 0.8735,0.6275 0.8732,0.6105 0.8768,0.5556 0.8768,0.5431 0.8721,0.5425 0.8724,0.5392 0.8746,0.5392 0.8746,0.5261 0.8511,0.5248 0.8493,0.5222 0.8401,0.5222 0.8390,0.5196 0.8305,0.5209 0.8279,0.5190 0.8151,0.5183 0.8147,0.5163 0.8040,0.5170 0.8007,0.5137 0.7838,0.5137 0.7824,0.5163 0.7743,0.5163 0.7739,0.5111"/><polygon points="0.7533,0.7556 0.7482,0.8484 0.7482,0.8641 0.7493,0.8673 0.7474,0.8680 0.7471,0.8719 0.7474,0.9007 0.7460,0.9013 0.7445,0.9248 0.7449,0.9699 0.7566,0.9725 0.7673,0.9719 0.7684,0.9745 0.8110,0.9810 0.8202,0.9810 0.8202,0.9765 0.8228,0.9745 0.8235,0.9830 0.8360,0.9817 0.8364,0.9843 0.8544,0.9856 0.8559,0.9837 0.8562,0.9477 0.8581,0.9471 0.8581,0.9248 0.8610,0.8882 0.8607,0.8686 0.8621,0.8647 0.8632,0.8418 0.8629,0.8020 0.8640,0.8013 0.8640,0.7902 0.8625,0.7850 0.8625,0.7712 0.8426,0.7699 0.8408,0.7719 0.8353,0.7699 0.8349,0.7660 0.8279,0.7660 0.8276,0.7680 0.8257,0.7680 0.8254,0.7647 0.8088,0.7641 0.7871,0.7588 0.7783,0.7595 0.7695,0.7562"/></clipPath>
+  <clipPath id="c3-1" clipPathUnits="objectBoundingBox"><polygon points="0.3430,0.2954 0.3423,0.6484 0.6577,0.6503 0.6588,0.2987"/></clipPath>
+  <clipPath id="c4-1" clipPathUnits="objectBoundingBox"><polygon points="0.0699,0.1242 0.0695,0.2405 0.0710,0.2412 0.0710,0.2438 0.0695,0.2444 0.0695,0.2954 0.0710,0.2961 0.0710,0.3059 0.0724,0.3065 0.0724,0.3092 0.0699,0.3098 0.0695,0.3693 0.0717,0.3699 0.0713,0.3732 0.0695,0.3732 0.0695,0.4386 0.0710,0.4392 0.0717,0.4529 0.0813,0.4549 0.1724,0.4542 0.1728,0.4516 0.1768,0.4516 0.1772,0.4542 0.1875,0.4542 0.1879,0.4523 0.1897,0.4523 0.1901,0.4542 0.2235,0.4542 0.2235,0.1386 0.2224,0.1379 0.2235,0.1346 0.2235,0.1242"/></clipPath>
+  <clipPath id="c4-2" clipPathUnits="objectBoundingBox"><polygon points="0.2761,0.1268 0.2765,0.4549 0.2908,0.4549 0.2926,0.4523 0.2941,0.4523 0.2945,0.4549 0.3011,0.4549 0.3015,0.4516 0.3191,0.4516 0.3195,0.4542 0.3607,0.4542 0.3610,0.4516 0.3625,0.4516 0.3629,0.4542 0.3706,0.4542 0.3710,0.4516 0.3724,0.4516 0.3743,0.4549 0.4022,0.4549 0.4026,0.4510 0.4044,0.4516 0.4044,0.4549 0.4107,0.4549 0.4110,0.4458 0.4265,0.4444 0.4265,0.4333 0.4301,0.4327 0.4301,0.4222 0.4287,0.4216 0.4287,0.4190 0.4301,0.4183 0.4298,0.3275 0.4287,0.3268 0.4298,0.3235 0.4301,0.2902 0.4287,0.2869 0.4283,0.2647 0.4298,0.2641 0.4283,0.2405 0.4301,0.2399 0.4298,0.1261 0.4279,0.1261 0.4276,0.1242 0.2779,0.1242 0.2776,0.1268"/></clipPath>
+  <clipPath id="c4-3" clipPathUnits="objectBoundingBox"><polygon points="0.0699,0.5484 0.0695,0.8739 0.0717,0.8752 0.0717,0.8784 0.0901,0.8784 0.0904,0.8765 0.1224,0.8778 0.1228,0.8745 0.1246,0.8765 0.1320,0.8765 0.1324,0.8784 0.1794,0.8784 0.1801,0.8765 0.1838,0.8784 0.2235,0.8784 0.2235,0.6542 0.2202,0.6536 0.2206,0.6503 0.2235,0.6503 0.2235,0.6294 0.2224,0.6288 0.2235,0.6255 0.2232,0.5484 0.0831,0.5484 0.0827,0.5536 0.0809,0.5529 0.0809,0.5484"/></clipPath>
+  <clipPath id="c4-4" clipPathUnits="objectBoundingBox"><polygon points="0.2761,0.5484 0.2761,0.8739 0.2853,0.8745 0.2857,0.8784 0.2923,0.8784 0.2926,0.8765 0.2985,0.8765 0.2985,0.8673 0.3004,0.8667 0.3007,0.8778 0.3860,0.8778 0.3871,0.8765 0.3875,0.8654 0.3893,0.8660 0.3893,0.8758 0.3919,0.8758 0.3923,0.8784 0.4136,0.8758 0.4140,0.8693 0.4158,0.8699 0.4158,0.8784 0.4217,0.8784 0.4221,0.8660 0.4239,0.8667 0.4239,0.8725 0.4301,0.8725 0.4301,0.7549 0.4232,0.7542 0.4235,0.7510 0.4301,0.7510 0.4301,0.5791 0.4287,0.5784 0.4287,0.5758 0.4301,0.5752 0.4301,0.5484"/></clipPath>
+  <clipPath id="c5-1" clipPathUnits="objectBoundingBox"><polygon points="0.2004,0.1582 0.1860,0.1582 0.1246,0.1765 0.1239,0.1784 0.1154,0.1791 0.0467,0.1993 0.0467,0.2137 0.0493,0.2418 0.0507,0.2444 0.0507,0.2569 0.0570,0.3222 0.0592,0.3229 0.0585,0.3392 0.0665,0.4255 0.0684,0.4275 0.0680,0.4412 0.0702,0.4641 0.0713,0.4660 0.0809,0.4660 0.0824,0.4641 0.0930,0.4621 0.0938,0.4588 0.1099,0.4569 0.1103,0.4536 0.1239,0.4529 0.1779,0.4373 0.1809,0.4327 0.1930,0.4327 0.1982,0.4307 0.1993,0.4275 0.2074,0.4288 0.2243,0.4235 0.2243,0.4098 0.2114,0.2752 0.2081,0.2745 0.2081,0.2719 0.2099,0.2712 0.2099,0.2575 0.2070,0.2281 0.2051,0.2255 0.2055,0.2118"/></clipPath>
+  <clipPath id="c5-2" clipPathUnits="objectBoundingBox"><polygon points="0.1415,0.4915 0.1349,0.5837 0.1353,0.6033 0.1335,0.6065 0.1313,0.6529 0.1239,0.7490 0.1243,0.7608 0.1375,0.7641 0.1452,0.7641 0.1456,0.7621 0.1474,0.7621 0.1478,0.7660 0.1717,0.7712 0.1794,0.7712 0.1794,0.7627 0.1812,0.7621 0.1816,0.7732 0.1952,0.7732 0.1956,0.7758 0.2062,0.7771 0.2062,0.7739 0.2085,0.7732 0.2088,0.7778 0.2125,0.7797 0.2562,0.7889 0.2790,0.7895 0.2790,0.7791 0.2805,0.7784 0.2831,0.7405 0.2827,0.7203 0.2812,0.7196 0.2816,0.7059 0.2765,0.7059 0.2761,0.7020 0.2805,0.7013 0.2805,0.6876 0.2787,0.6876 0.2783,0.6843 0.2820,0.6837 0.2838,0.6784 0.2860,0.6784 0.2864,0.6627 0.2882,0.6621 0.2904,0.6301 0.2908,0.5967 0.2882,0.5967 0.2879,0.5935 0.2926,0.5928 0.2967,0.5235 0.2397,0.5111 0.2331,0.5111 0.2331,0.5203 0.2313,0.5209 0.2309,0.5092 0.1489,0.4915"/></clipPath>
+  <clipPath id="c5-strip" clipPathUnits="objectBoundingBox"><polygon points="0.3147,0.0000 0.3154,0.0176 0.3195,0.0176 0.3199,0.0209 0.3129,0.0229 0.2960,0.2536 0.4037,0.2804 0.4151,0.2810 0.4261,0.1392 0.4261,0.1235 0.4276,0.1203 0.4338,0.0399 0.4353,0.0039 0.4268,0.0020 0.4265,0.0000"/><polygon points="0.2952,0.2850 0.2945,0.2889 0.2923,0.2889 0.2901,0.3190 0.2908,0.3353 0.2886,0.3373 0.2871,0.3562 0.2871,0.3693 0.2886,0.3693 0.2890,0.3725 0.2860,0.3732 0.2857,0.3935 0.2842,0.3941 0.2779,0.4758 0.2779,0.4889 0.2871,0.4935 0.3099,0.4974 0.3140,0.5000 0.3085,0.6007 0.3118,0.6007 0.3125,0.6039 0.3268,0.6059 0.3287,0.6078 0.3801,0.6203 0.3890,0.6196 0.3901,0.5830 0.3879,0.5830 0.3875,0.5797 0.3912,0.5791 0.3912,0.5739 0.3926,0.5732 0.4022,0.4497 0.4022,0.4353 0.4037,0.4307 0.4103,0.3451 0.4118,0.3118 0.3143,0.2876"/><polygon points="0.3055,0.6333 0.3022,0.6928 0.3037,0.6941 0.3029,0.7137 0.3074,0.7137 0.3077,0.7170 0.3037,0.7176 0.3037,0.7327 0.3055,0.7327 0.3059,0.7366 0.3040,0.7373 0.3040,0.7418 0.3026,0.7425 0.3026,0.7523 0.2993,0.7536 0.2993,0.7667 0.2963,0.7686 0.2952,0.8052 0.2938,0.8059 0.2930,0.8268 0.2989,0.8268 0.2993,0.8301 0.2974,0.8307 0.2974,0.8346 0.2956,0.8353 0.2952,0.8399 0.2915,0.8399 0.2908,0.8621 0.2949,0.8627 0.2949,0.8706 0.2893,0.8712 0.2890,0.8869 0.2625,0.8817 0.2500,0.8817 0.2496,0.8843 0.2482,0.8843 0.2482,0.8895 0.2460,0.8915 0.2437,0.9320 0.2662,0.9379 0.2721,0.9379 0.2721,0.9327 0.2739,0.9320 0.2746,0.9399 0.3033,0.9451 0.3272,0.9523 0.3349,0.9510 0.3353,0.9536 0.3625,0.9595 0.3688,0.8889 0.3688,0.8784 0.3636,0.8784 0.3632,0.8739 0.3699,0.8732 0.3702,0.8516 0.3713,0.8510 0.3790,0.7523 0.3783,0.7288 0.3812,0.7248 0.3831,0.7000 0.3824,0.6837 0.3835,0.6830 0.3835,0.6752 0.3857,0.6660 0.3857,0.6510 0.3794,0.6510 0.3794,0.6595 0.3776,0.6601 0.3772,0.6490 0.3515,0.6444 0.3511,0.6425 0.3129,0.6333"/><polygon points="0.2386,0.9993 0.3206,0.9993 0.3202,0.9810 0.3162,0.9810 0.3158,0.9791 0.2857,0.9732 0.2857,0.9830 0.2801,0.9824 0.2801,0.9765 0.2776,0.9739 0.2776,0.9699 0.2482,0.9627 0.2408,0.9627"/></clipPath>
+  <clipPath id="c6-1" clipPathUnits="objectBoundingBox"><polygon points="0.0000,0.3745 0.0000,0.7196 0.0040,0.7203 0.0037,0.7235 0.0000,0.7235 0.0000,0.7699 0.1426,0.7699 0.1426,0.3745"/></clipPath>
+  <clipPath id="c6-2" clipPathUnits="objectBoundingBox"><polygon points="0.1710,0.0000 0.1710,0.3072 0.3393,0.3072 0.3393,0.0000"/></clipPath>
+  <clipPath id="c6-3" clipPathUnits="objectBoundingBox"><polygon points="0.2732,0.6549 0.2732,0.9993 0.3765,0.9993 0.3768,0.9974 0.3787,0.9993 0.4684,0.9993 0.4684,0.6549"/></clipPath>
+  <clipPath id="c6-4" clipPathUnits="objectBoundingBox"><polygon points="0.6206,0.0000 0.6210,0.1327 0.6254,0.1333 0.6250,0.1366 0.6206,0.1366 0.6206,0.4503 0.7706,0.4503 0.7710,0.4477 0.7724,0.4477 0.7728,0.4503 0.8794,0.4503 0.8794,0.0000 0.8346,0.0000 0.8342,0.0020 0.8324,0.0000 0.7092,0.0000 0.7088,0.0078 0.7070,0.0072 0.7070,0.0000"/></clipPath>
+  <clipPath id="c6-5" clipPathUnits="objectBoundingBox"><polygon points="0.8176,0.5850 0.8176,0.9993 0.9996,0.9993 0.9996,0.5850"/></clipPath>
+  <clipPath id="c7-1" clipPathUnits="objectBoundingBox"><polygon points="0.7312,0.2523 0.7213,0.2503 0.7210,0.2366 0.7195,0.2353 0.6996,0.2340 0.6996,0.2392 0.6978,0.2399 0.6974,0.2340 0.6665,0.2333 0.6662,0.2373 0.6647,0.2373 0.6643,0.2340 0.6364,0.2346 0.6360,0.2464 0.6287,0.2471 0.6239,0.2444 0.6239,0.2340 0.6129,0.2340 0.6125,0.2366 0.6110,0.2366 0.6092,0.2333 0.5978,0.2340 0.5974,0.2458 0.5960,0.2458 0.5949,0.2418 0.5949,0.2333 0.5625,0.2340 0.5621,0.2444 0.5603,0.2438 0.5603,0.2340 0.5437,0.2340 0.5434,0.2366 0.5408,0.2366 0.5404,0.2392 0.5364,0.2392 0.5360,0.2418 0.5346,0.2418 0.5342,0.2340 0.5176,0.2340 0.5176,0.2366 0.5158,0.2373 0.5154,0.2333 0.5070,0.2333 0.5070,0.2399 0.5051,0.2405 0.5033,0.2333 0.4945,0.2333 0.4941,0.2464 0.4893,0.2458 0.4893,0.2340 0.4801,0.2340 0.4801,0.2431 0.4783,0.2438 0.4779,0.2340 0.4743,0.2333 0.4463,0.2340 0.4460,0.2373 0.4445,0.2373 0.4441,0.2340 0.4349,0.2340 0.4346,0.2366 0.4331,0.2366 0.4327,0.2340 0.4158,0.2333 0.4118,0.2340 0.4118,0.2471 0.4070,0.2477 0.4077,0.2333 0.2868,0.2340 0.2783,0.2366 0.2743,0.2405 0.2673,0.2549 0.2658,0.2680 0.2658,0.3536 0.2750,0.3536 0.2768,0.3516 0.2783,0.3575 0.2721,0.3582 0.2717,0.3673 0.2658,0.3673 0.2654,0.4235 0.2691,0.4242 0.2687,0.4275 0.2658,0.4275 0.2658,0.4386 0.2779,0.4373 0.2794,0.4431 0.2680,0.4425 0.2680,0.4556 0.2658,0.4562 0.2662,0.5157 0.2687,0.5157 0.2691,0.5203 0.2765,0.5203 0.2768,0.5078 0.2857,0.5078 0.2860,0.4993 0.2934,0.4993 0.2938,0.4941 0.2982,0.4948 0.2982,0.5033 0.2963,0.5046 0.2960,0.5242 0.2945,0.5242 0.2941,0.5216 0.2864,0.5216 0.2864,0.5294 0.2846,0.5301 0.2842,0.5229 0.2772,0.5229 0.2768,0.5327 0.2750,0.5307 0.2651,0.5307 0.2662,0.5562 0.2654,0.5987 0.2706,0.5993 0.2702,0.6026 0.2654,0.6026 0.2654,0.6353 0.2673,0.6386 0.2673,0.6412 0.2658,0.6418 0.2654,0.7144 0.2658,0.7196 0.2717,0.7203 0.2713,0.7235 0.2658,0.7235 0.2665,0.7523 0.2721,0.7569 0.2721,0.7627 0.2735,0.7634 0.2735,0.7667 0.2757,0.7673 0.2765,0.7719 0.2812,0.7745 0.2879,0.7745 0.2879,0.7634 0.2831,0.7634 0.2827,0.7601 0.2893,0.7595 0.2893,0.7451 0.2849,0.7431 0.2849,0.7346 0.2827,0.7340 0.2827,0.7261 0.2798,0.7235 0.2798,0.7150 0.2783,0.7150 0.2779,0.7118 0.2835,0.7111 0.2838,0.7216 0.2853,0.7229 0.2930,0.7229 0.2930,0.7098 0.2860,0.7098 0.2857,0.6869 0.2820,0.6869 0.2816,0.6810 0.2739,0.6817 0.2732,0.6771 0.2739,0.6739 0.2790,0.6739 0.2794,0.6706 0.2849,0.6706 0.2849,0.6673 0.2871,0.6667 0.2879,0.6549 0.2893,0.6542 0.2893,0.6320 0.2882,0.6288 0.2901,0.6281 0.2901,0.6170 0.2787,0.6170 0.2787,0.6255 0.2768,0.6261 0.2765,0.6203 0.2746,0.6196 0.2746,0.6118 0.2732,0.6111 0.2732,0.6007 0.2768,0.6000 0.2776,0.6124 0.2857,0.6124 0.2860,0.6098 0.2875,0.6098 0.2879,0.6124 0.2926,0.6124 0.2949,0.6163 0.2996,0.6170 0.2993,0.6222 0.2960,0.6222 0.2960,0.6333 0.2993,0.6333 0.2996,0.6418 0.3051,0.6418 0.3055,0.6451 0.2982,0.6458 0.2996,0.6614 0.3103,0.6621 0.3103,0.6752 0.3129,0.6758 0.3125,0.6837 0.3088,0.6837 0.3085,0.6791 0.3004,0.6791 0.3004,0.6908 0.3059,0.6915 0.3059,0.7039 0.3074,0.7046 0.3074,0.7078 0.3059,0.7085 0.3059,0.7235 0.3147,0.7235 0.3165,0.7216 0.3169,0.7294 0.3250,0.7294 0.3250,0.7203 0.3268,0.7196 0.3272,0.7320 0.3335,0.7320 0.3338,0.7353 0.3375,0.7359 0.3371,0.7392 0.3301,0.7392 0.3301,0.7490 0.3283,0.7497 0.3279,0.7444 0.3169,0.7458 0.3165,0.7373 0.3140,0.7366 0.3140,0.7281 0.3081,0.7281 0.3077,0.7373 0.3048,0.7379 0.3044,0.7261 0.2982,0.7261 0.2982,0.7405 0.3037,0.7412 0.3029,0.7556 0.3107,0.7556 0.3110,0.7634 0.2978,0.7641 0.2978,0.7752 0.3154,0.7758 0.3169,0.7752 0.3173,0.7712 0.3187,0.7712 0.3191,0.7745 0.3283,0.7745 0.3283,0.7673 0.3298,0.7667 0.3294,0.7510 0.3360,0.7536 0.3360,0.7608 0.3390,0.7614 0.3390,0.7752 0.3783,0.7745 0.3787,0.7719 0.3801,0.7719 0.3805,0.7745 0.3930,0.7758 0.3934,0.7627 0.3978,0.7627 0.3982,0.7745 0.4070,0.7752 0.4074,0.7725 0.4088,0.7725 0.4092,0.7745 0.4412,0.7758 0.4415,0.7706 0.4452,0.7706 0.4456,0.7758 0.4662,0.7758 0.4665,0.7673 0.4684,0.7680 0.4684,0.7752 0.4735,0.7765 0.5037,0.7752 0.5037,0.7647 0.5018,0.7647 0.5015,0.7608 0.5044,0.7601 0.5055,0.7451 0.4949,0.7458 0.4945,0.7536 0.4926,0.7529 0.4926,0.7464 0.4838,0.7464 0.4835,0.7490 0.4794,0.7490 0.4790,0.7556 0.4750,0.7569 0.4746,0.7523 0.4717,0.7516 0.4717,0.7451 0.4658,0.7444 0.4658,0.7366 0.4570,0.7373 0.4566,0.7333 0.4662,0.7327 0.4665,0.7281 0.4717,0.7281 0.4724,0.7242 0.4750,0.7242 0.4754,0.7190 0.4772,0.7196 0.4779,0.7314 0.4838,0.7314 0.4846,0.7196 0.4864,0.7216 0.4996,0.7203 0.5000,0.7176 0.5026,0.7176 0.5026,0.7072 0.4919,0.7039 0.4915,0.7007 0.4967,0.7000 0.4974,0.6974 0.4989,0.6974 0.4996,0.7026 0.5055,0.7026 0.5059,0.6993 0.5110,0.6993 0.5114,0.6935 0.5132,0.6941 0.5132,0.6980 0.5158,0.6987 0.5158,0.7085 0.5173,0.7092 0.5173,0.7131 0.5246,0.7131 0.5246,0.7092 0.5268,0.7085 0.5272,0.7163 0.5188,0.7170 0.5184,0.7255 0.5099,0.7255 0.5099,0.7366 0.5114,0.7373 0.5114,0.7425 0.5136,0.7425 0.5140,0.7451 0.5176,0.7451 0.5180,0.7536 0.5140,0.7542 0.5132,0.7601 0.5103,0.7601 0.5099,0.7641 0.5066,0.7641 0.5066,0.7752 0.5243,0.7752 0.5268,0.7739 0.5268,0.7562 0.5254,0.7562 0.5250,0.7529 0.5268,0.7523 0.5272,0.7366 0.5294,0.7366 0.5294,0.7438 0.5393,0.7438 0.5393,0.7314 0.5379,0.7307 0.5379,0.7248 0.5445,0.7242 0.5449,0.7131 0.5463,0.7131 0.5467,0.7163 0.5559,0.7163 0.5559,0.7098 0.5577,0.7092 0.5581,0.7190 0.5647,0.7190 0.5665,0.7157 0.5710,0.7157 0.5713,0.7085 0.5732,0.7092 0.5732,0.7131 0.5846,0.7131 0.5846,0.7039 0.5893,0.7033 0.5893,0.6935 0.5912,0.6928 0.5915,0.7033 0.5960,0.7039 0.5960,0.7118 0.5908,0.7124 0.5908,0.7190 0.5893,0.7196 0.5893,0.7294 0.5857,0.7301 0.5857,0.7366 0.5835,0.7373 0.5835,0.7451 0.5824,0.7477 0.5787,0.7477 0.5783,0.7595 0.5754,0.7588 0.5754,0.7471 0.5702,0.7464 0.5702,0.7366 0.5621,0.7366 0.5610,0.7444 0.5574,0.7451 0.5574,0.7503 0.5551,0.7516 0.5544,0.7438 0.5518,0.7431 0.5526,0.7288 0.5460,0.7288 0.5460,0.7386 0.5419,0.7392 0.5419,0.7542 0.5368,0.7549 0.5364,0.7569 0.5338,0.7569 0.5335,0.7595 0.5294,0.7595 0.5294,0.7752 0.5437,0.7758 0.5441,0.7712 0.5460,0.7719 0.5460,0.7752 0.5522,0.7752 0.5540,0.7732 0.5544,0.7752 0.5750,0.7758 0.5765,0.7719 0.5779,0.7719 0.5783,0.7752 0.6085,0.7752 0.6085,0.7654 0.6103,0.7647 0.6107,0.7719 0.6158,0.7719 0.6162,0.7752 0.6250,0.7752 0.6268,0.7732 0.6301,0.7758 0.6588,0.7758 0.6588,0.7647 0.6500,0.7641 0.6496,0.7595 0.6625,0.7588 0.6629,0.7706 0.6651,0.7706 0.6654,0.7752 0.6813,0.7758 0.6813,0.7706 0.6831,0.7699 0.6835,0.7758 0.6897,0.7758 0.6897,0.7654 0.6879,0.7647 0.6879,0.7575 0.6809,0.7575 0.6805,0.7536 0.6879,0.7529 0.6879,0.7458 0.6901,0.7451 0.6901,0.7307 0.6937,0.7301 0.6937,0.7229 0.6960,0.7222 0.6960,0.7065 0.6853,0.7065 0.6849,0.7085 0.6816,0.7085 0.6816,0.7196 0.6831,0.7203 0.6831,0.7275 0.6853,0.7301 0.6849,0.7333 0.6787,0.7353 0.6783,0.7268 0.6721,0.7268 0.6721,0.7340 0.6702,0.7346 0.6699,0.7281 0.6673,0.7275 0.6673,0.7248 0.6687,0.7242 0.6687,0.7092 0.6746,0.7065 0.6746,0.6915 0.6713,0.6915 0.6710,0.6882 0.6779,0.6876 0.6783,0.6824 0.6835,0.6824 0.6838,0.6797 0.6853,0.6797 0.6864,0.7026 0.6937,0.7026 0.6937,0.6915 0.6923,0.6915 0.6919,0.6882 0.6941,0.6876 0.6941,0.6765 0.6849,0.6758 0.6846,0.6686 0.6864,0.6680 0.6879,0.6712 0.6952,0.6712 0.6971,0.6693 0.6971,0.6510 0.6952,0.6503 0.6963,0.6464 0.7015,0.6458 0.7018,0.6497 0.7077,0.6497 0.7077,0.6366 0.7044,0.6359 0.7040,0.6294 0.6982,0.6294 0.6982,0.6353 0.6960,0.6353 0.6960,0.6209 0.6989,0.6203 0.6989,0.6150 0.7004,0.6144 0.7004,0.6026 0.6893,0.6020 0.6897,0.5987 0.6985,0.5987 0.6993,0.5935 0.7055,0.5902 0.7066,0.5758 0.7085,0.5765 0.7085,0.5869 0.7114,0.5869 0.7125,0.5935 0.7202,0.5935 0.7202,0.5830 0.7151,0.5810 0.7151,0.5719 0.7096,0.5712 0.7092,0.5608 0.7029,0.5601 0.7033,0.5569 0.7055,0.5569 0.7055,0.5412 0.7136,0.5405 0.7140,0.5373 0.7169,0.5373 0.7169,0.5275 0.7188,0.5268 0.7191,0.5392 0.7232,0.5399 0.7232,0.5425 0.7213,0.5431 0.7210,0.5667 0.7320,0.5660 0.7320,0.5529 0.7279,0.5529 0.7276,0.5497 0.7335,0.5490 0.7338,0.5242 0.7272,0.5242 0.7272,0.5288 0.7254,0.5294 0.7246,0.5131 0.7301,0.5131 0.7309,0.5065 0.7338,0.5065 0.7338,0.4712 0.7324,0.4706 0.7324,0.4641 0.7272,0.4641 0.7268,0.4542 0.7210,0.4542 0.7206,0.4516 0.7118,0.4516 0.7114,0.4582 0.7096,0.4575 0.7096,0.4542 0.7051,0.4542 0.7048,0.4510 0.7022,0.4503 0.7022,0.4458 0.7007,0.4451 0.7007,0.4359 0.6996,0.4353 0.7000,0.4320 0.7048,0.4320 0.7048,0.4196 0.7033,0.4190 0.7033,0.4163 0.7048,0.4157 0.7048,0.4020 0.7000,0.4013 0.7007,0.3876 0.7044,0.3869 0.7044,0.3647 0.7037,0.3621 0.6974,0.3621 0.6971,0.3588 0.7026,0.3582 0.7029,0.3484 0.7048,0.3490 0.7048,0.3542 0.7180,0.3529 0.7180,0.3464 0.7213,0.3458 0.7213,0.3333 0.7147,0.3333 0.7143,0.3359 0.7092,0.3359 0.7092,0.3386 0.7074,0.3392 0.7070,0.3301 0.7037,0.3294 0.7026,0.3059 0.6960,0.3059 0.6956,0.3026 0.7000,0.3020 0.7015,0.2967 0.7033,0.2974 0.7033,0.3020 0.7103,0.3020 0.7092,0.3163 0.7154,0.3170 0.7154,0.3294 0.7235,0.3294 0.7235,0.3268 0.7254,0.3261 0.7257,0.3392 0.7338,0.3392 0.7338,0.3275 0.7279,0.3268 0.7283,0.3235 0.7338,0.3235 0.7335,0.2948 0.7324,0.2941 0.7324,0.2895 0.7283,0.2889 0.7294,0.2843 0.7338,0.2843 0.7338,0.2667"/></clipPath>
+</svg>
+
+<section class="slide">
+  <div class="clip"><div class="stage">
+    <img class="bg" src="1.png" alt="">
+    <div class="ph" style="clip-path:url(#c1-1)"><img style="left:46.820%;top:49.771%;width:44.522%;height:70.392%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali5.jpeg" alt=""></div>
+    <div class="ph" style="clip-path:url(#c1-2)"><img style="left:70.404%;top:52.157%;width:12.941%;height:29.150%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali2.jpeg" alt=""></div>
+    <div class="ph" style="clip-path:url(#c1-3)"><img style="left:75.662%;top:28.922%;width:12.574%;height:29.085%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali3.jfif" alt=""></div>
+  </div></div>
+  <img class="seam" src="border.png" alt="" onerror="this.remove()">
+</section>
+<section class="slide">
+  <div class="clip"><div class="stage">
+    <img class="bg" src="2.png" alt="">
+    <div class="ph" style="clip-path:url(#c2-strip)"><div class="reel r2" style="left:78.793%;top:1.796%;width:calc(var(--W)*0.11958);margin:calc(var(--W)*-0.00789) 0 0 calc(var(--W)*-0.00257);transform-origin:calc(var(--W)*0.00257) calc(var(--W)*0.00789);--cell:calc(var(--W)*0.13844)"><img src="anjali7.jpeg" alt=""><img src="anjali2.jpeg" alt=""><img src="anjali3.jfif" alt=""><img src="anjali4.jpeg" alt=""><img src="anjali5.jpeg" alt=""><img src="anjali6.jpeg" alt=""><img src="anjali7.jpeg" alt=""><img src="anjali2.jpeg" alt=""><img src="anjali3.jfif" alt=""><img src="anjali4.jpeg" alt=""></div></div>
+    <div class="txt letter">
+      <h2>A Letter to You</h2>
+      <p>To my favorite person,</p>
+      <p>Hey my love i love you so much my bebo you are my sweetheart i love you so much my cutest person you are the favorite person of my entire life</p>
+      <p>I love you pgl my kido</p>
+    </div>
+  </div></div>
+  <img class="seam" src="border.png" alt="" onerror="this.remove()">
+</section>
+<section class="slide">
+  <div class="clip"><div class="stage">
+    <img class="bg" src="3.png" loading="lazy" alt="">
+    <div class="ph" style="clip-path:url(#c3-1)"><img style="left:50.030%;top:58.348%;width:31.927%;height:60.934%;transform:translate(-50%,-50%) rotate(0.22deg)" src="anjali4.jpeg" loading="lazy" alt=""></div>
+  </div></div>
+  <img class="seam" src="border.png" alt="" onerror="this.remove()">
+</section>
+<section class="slide">
+  <div class="clip"><div class="stage">
+    <img class="bg" src="4.png" loading="lazy" alt="">
+    <div class="ph" style="clip-path:url(#c4-1)"><img style="left:14.651%;top:28.954%;width:15.699%;height:33.595%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali2.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c4-2)"><img style="left:35.294%;top:28.954%;width:15.735%;height:33.595%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali7.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c4-3)"><img style="left:14.651%;top:71.307%;width:15.699%;height:33.595%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali4.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c4-4)"><img style="left:35.294%;top:71.307%;width:15.735%;height:33.595%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali5.jpeg" loading="lazy" alt=""></div>
+    <div class="txt thanks">
+      <h2>Thank You for:</h2>
+      <ul>
+        <li>Thank you for being a part of our journey</li>
+        <li>Your trust means everything to us</li>
+        <li>We truly appreciate your support</li>
+        <li>Every order makes us stronger</li>
+        <li>Your satisfaction is our priority</li>
+      </ul>
+    </div>
+  </div></div>
+  <img class="seam" src="border.png" alt="" onerror="this.remove()">
+</section>
+<section class="slide">
+  <div class="clip"><div class="stage">
+    <img class="bg" src="5.png" loading="lazy" alt="">
+    <div class="ph" style="clip-path:url(#c5-1)"><img style="left:13.542%;top:35.156%;width:16.011%;height:40.864%;transform:translate(-50%,-50%) rotate(-9.50deg)" src="anjali6.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c5-2)"><img style="left:21.036%;top:64.197%;width:16.053%;height:27.837%;transform:translate(-50%,-50%) rotate(6.80deg)" src="anjali2.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c5-strip)"><div class="reel r5" style="left:31.910%;top:-5.733%;width:calc(var(--W)*0.12652);margin:calc(var(--W)*-0.00754) 0 0 calc(var(--W)*-0.00257);transform-origin:calc(var(--W)*0.00257) calc(var(--W)*0.00754);--cell:calc(var(--W)*0.19286)"><img src="anjali4.jpeg" alt=""><img src="anjali5.jpeg" alt=""><img src="anjali6.jpeg" alt=""><img src="anjali1.jpeg" alt=""><img src="anjali2.jpeg" alt=""><img src="anjali3.jfif" alt=""><img src="anjali4.jpeg" alt=""><img src="anjali5.jpeg" alt=""><img src="anjali6.jpeg" alt=""><img src="anjali1.jpeg" alt=""></div></div>
+    <div class="txt thanks reasons">
+      <h2>10 Reasons Why I Love You</h2>
+      <p>Are pgl ho kya isme reason kya du 10 kya infinite chize hai that why i love pgl ho yr tum ekdm mst ho yrrrr💘😘😘</p>
+    </div>
+  </div></div>
+  <img class="seam" src="border.png" alt="" onerror="this.remove()">
+</section>
+<section class="slide">
+  <div class="clip"><div class="stage">
+    <img class="bg" src="6.png" loading="lazy" alt="">
+    <div class="ph" style="clip-path:url(#c6-1)"><img style="left:7.132%;top:57.222%;width:14.559%;height:60.065%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali10.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c6-2)"><img style="left:25.515%;top:30.359%;width:17.132%;height:60.242%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali9.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c6-3)"><img style="left:37.077%;top:95.112%;width:19.816%;height:60.967%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali8.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c6-4)"><img style="left:75.000%;top:35.516%;width:26.176%;height:60.556%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali7.jpeg" loading="lazy" alt=""></div>
+    <div class="ph" style="clip-path:url(#c6-5)"><img style="left:90.864%;top:65.216%;width:18.493%;height:60.961%;transform:translate(-50%,-50%) rotate(0.00deg)" src="anjali5.jpeg" loading="lazy" alt=""></div>
+  </div></div>
+  <img class="seam" src="border.png" alt="" onerror="this.remove()">
+</section>
+<section class="slide">
+  <div class="clip"><div class="stage">
+    <img class="bg" src="7.png" loading="lazy" alt="">
+    <div class="ph" style="clip-path:url(#c7-1)"><img style="left:49.968%;top:70.472%;width:47.220%;height:100%;transform:translate(-50%,-50%) rotate(-0.06deg)" src="anjali6.jpeg" loading="lazy" alt=""></div>
+    <div class="ily" aria-label="I Love You"><span class="i1">I</span><span class="i2">Love</span><span class="i3">You</span><span class="kiss">💋</span></div>
+  </div></div>
+</section>
+
+<audio id="song" loop preload="auto">
+  <source src="mylove.mp3" type="audio/mpeg">
+  <source src="mylove.m4a" type="audio/mp4">
+  <source src="mylove.wav" type="audio/wav">
+  <source src="mylove.ogg" type="audio/ogg">
+</audio>
+<button id="snd" type="button" aria-label="Song chalao">🔇</button>
+
+<script>
+(function(){
+  var html=document.documentElement, body=document.body;
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if('scrollRestoration' in history) history.scrollRestoration='manual';
+  window.scrollTo(0,0);
+  document.querySelectorAll('img').forEach(function(im){im.decoding='async'});
+  document.querySelectorAll('.slide:not(:first-child) img').forEach(function(im){im.loading='lazy'});
+  var rnd=function(a,b){return a+Math.random()*(b-a)};
+
+  /* --- split intro title --- */
+  var it=document.querySelector('.ititle'), idx=0, txt=it.textContent;
+  it.setAttribute('aria-label',txt); it.textContent='';
+  txt.split(' ').forEach(function(word,wi,arr){
+    var hw=document.createElement('span'); hw.className='hw';
+    Array.from(word).forEach(function(ch){var c=document.createElement('span');c.className='c';c.style.setProperty('--i',idx++);c.textContent=ch;hw.appendChild(c)});
+    it.appendChild(hw); if(wi<arr.length-1) it.appendChild(document.createTextNode(' '));
+  });
+
+  /* --- intro sparkles --- */
+  var intro=document.getElementById('intro');
+  for(var i=0;i<16;i++){
+    var s=document.createElement('i'); s.className='sp'; var z=rnd(2,5);
+    s.style.cssText='left:'+rnd(0,100)+'%;top:'+rnd(0,100)+'%;width:'+z+'px;height:'+z+'px;--t:'+rnd(2,4.5)+'s;--dl:'+rnd(0,3)+'s';
+    intro.appendChild(s);
+  }
+
+  /* --- split slide text --- */
+  document.querySelectorAll('.txt').forEach(function(t){
+    var n=0, h=t.querySelector('h2');
+    if(h){
+      var s=h.textContent.trim(); h.setAttribute('aria-label',s); h.textContent='';
+      s.split(' ').forEach(function(word,wi,arr){
+        var hw=document.createElement('span'); hw.className='hw';
+        Array.from(word).forEach(function(ch){var c=document.createElement('span');c.className='c';c.style.setProperty('--d',(350+n*65)+'ms');c.textContent=ch;hw.appendChild(c);n++});
+        h.appendChild(hw); if(wi<arr.length-1) h.appendChild(document.createTextNode(' '));
+      });
+    }
+    var base=350+n*65+250, m=0;
+    t.querySelectorAll('p,li').forEach(function(el){
+      var words=el.textContent.trim().split(/\s+/); el.textContent='';
+      words.forEach(function(w,i){
+        var sp=document.createElement('span'); sp.className='w'; sp.style.setProperty('--d',(base+m*75)+'ms'); sp.textContent=w; el.appendChild(sp);
+        if(i<words.length-1) el.appendChild(document.createTextNode(' ')); m++;
+      });
+    });
+  });
+
+  /* --- stagger frames --- */
+  var slides=Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  slides.forEach(function(sl){
+    sl.querySelectorAll('.ph').forEach(function(p,i){p.style.setProperty('--pd',i*230)});
+  });
+
+  /* --- scroll hint on first slide --- */
+  var hint=document.createElement('div'); hint.className='hint'; hint.innerHTML='neeche scroll karo ♥<br>⌄';
+  slides[0].appendChild(hint);
+
+  /* --- floating hearts --- */
+  if(!reduce){
+    var chars=['♥','♡','✦','❀','♥'], cols=['#ff7a9c','#ffb3c6','#f9e2b8','#ff5c8a'];
+    for(var k=0;k<6;k++){
+      var f=document.createElement('span'); f.className='fh'; f.textContent=chars[k%chars.length];
+      f.style.cssText='left:'+rnd(0,98)+'%;font-size:'+rnd(14,34)+'px;color:'+cols[k%cols.length]+';animation-duration:'+rnd(11,20)+'s;animation-delay:'+rnd(0,16)+'s;--sx:'+rnd(-90,90)+'px;--r:'+rnd(-40,40)+'deg';
+      body.appendChild(f);
+    }
+  }
+
+  /* --- heart burst --- */
+  function burst(x,y,count){
+    if(reduce) return;
+    var em=['💖','💘','✨','🌸','💕','♥'];
+    for(var i=0;i<count;i++){
+      var e=document.createElement('span'); e.textContent=em[i%em.length];
+      e.style.cssText='position:fixed;left:'+x+'px;top:'+y+'px;z-index:90;pointer-events:none;font-size:'+rnd(16,34)+'px';
+      body.appendChild(e);
+      var a=rnd(0,Math.PI*2), d=rnd(120,420), dx=Math.cos(a)*d, dy=Math.sin(a)*d-rnd(60,200);
+      var an=e.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:1},{transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+(dy+160)+'px)) scale(1.1) rotate('+rnd(-90,90)+'deg)',opacity:0}],{duration:rnd(1600,2800),easing:'cubic-bezier(.1,.8,.3,1)'});
+      an.onfinish=(function(el){return function(){el.remove()}})(e);
+    }
+  }
+
+  /* --- reveal on scroll --- */
+  var burstedLast=false;
+  function start(){
+    if(!('IntersectionObserver' in window)){slides.forEach(function(s){s.classList.add('in')});return}
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting && e.intersectionRatio>=0.3){
+          e.target.classList.add('in'); io.unobserve(e.target);
+          if(e.target===slides[slides.length-1] && !burstedLast){
+            burstedLast=true; setTimeout(function(){burst(innerWidth/2,innerHeight*.5,16)},500);
+          }
+        }
+      });
+    },{threshold:[0,0.3]});
+    slides.forEach(function(s){io.observe(s)});
+  }
+
+  /* --- progress bar + hint --- */
+  var bar=document.getElementById('bar');
+  var ticking=false, maxH=0;
+  function upd(){
+    ticking=false;
+    if(!maxH) maxH=html.scrollHeight-innerHeight;
+    bar.style.transform='scaleX('+(maxH>0?Math.min(1,scrollY/maxH):0)+')';
+    body.classList.toggle('scrolled',scrollY>40);
+  }
+  addEventListener('scroll',function(){ if(!ticking){ticking=true;requestAnimationFrame(upd)} },{passive:true});
+  addEventListener('resize',function(){maxH=0});
+  addEventListener('load',function(){maxH=0});
+
+  /* --- music --- */
+  var song=document.getElementById('song'), snd=document.getElementById('snd'), playing=false, userPaused=false, fadeT;
+  song.volume=0;
+  function setUI(){snd.textContent=playing?'🔊':'🔇';snd.setAttribute('aria-label',playing?'Song band karo':'Song chalao')}
+  function fadeTo(v,ms){clearInterval(fadeT);var st=song.volume,t0=Date.now();fadeT=setInterval(function(){var k=Math.min(1,(Date.now()-t0)/ms);song.volume=Math.max(0,Math.min(1,st+(v-st)*k));if(k>=1)clearInterval(fadeT)},50)}
+  function playSong(){
+    if(playing||userPaused) return;
+    song.volume=0;
+    var pr=song.play();
+    if(pr&&pr.then){pr.then(function(){playing=true;setUI();fadeTo(.85,2500)}).catch(function(){playing=false;setUI()})}
+  }
+  snd.addEventListener('click',function(){
+    if(playing){userPaused=true;song.pause();playing=false;setUI()}
+    else{userPaused=false;playSong()}
+  });
+  ['pointerdown','touchend','keydown','click'].forEach(function(ev){
+    var h=function(){ if(playing){removeEventListener(ev,h,true);return} if(opened) playSong(); };
+    addEventListener(ev,h,true);
+  });
+  setUI();
+
+  /* --- open sequence --- */
+  var opened=false;
+  function open(ev){
+    if(opened) return; opened=true;
+    if(ev && ev.clientX!=null) burst(ev.clientX,ev.clientY,10);
+    intro.classList.add('open'); playSong(); snd.classList.add('show');
+    setTimeout(function(){intro.remove();html.classList.remove('locked');start()},1500);
+  }
+  if(reduce){ opened=true; intro.remove(); snd.classList.add('show'); start(); }
+  else {
+    html.classList.add('locked');
+    document.getElementById('go').addEventListener('click',open);
+    setTimeout(function(){open()},11000);
+  }
+})();
+</script>
+
+</body>
+</html>
